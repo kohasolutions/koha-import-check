@@ -19,7 +19,18 @@ sub item {
 sub _judge {
     my ( $self, $column, $value ) = @_;
     my $field = $self->profile->item_field($column);
-    if ( !looks_like_number($value) || $value !~ /[0-9]/ ) {
+    if ( looks_like_number($value) && $value !~ /[0-9]/ )
+    {    # Inf, NaN: Koha takes it for a number, the database does not
+        return $self->finding(
+            $column, $value,
+            effect => $self->profile->is_strict ? 'stops' : 'wrong',
+            koha   => $self->profile->is_strict
+            ? "The import stops at this record: $column needs a number."
+            : "Koha saves 0 in $column, with no message.",
+            advice => 'Correct the number in the file.',
+        );
+    }
+    if ( !looks_like_number($value) ) {
         return $self->finding(
             $column, $value,
             effect => 'wrong',
@@ -29,7 +40,8 @@ sub _judge {
             : 'Write the number of the status, not its name.',
         );
     }
-    my $rounded = $field->{type} eq 'decimal' ? sprintf '%.2f', $value : int( $value + ( $value < 0 ? -0.5 : 0.5 ) );
+    my $sign    = $value < 0 ? -1 : 1;
+    my $rounded = $field->{type} eq 'decimal' ? sprintf '%.2f', $value + $sign * 1e-9 : int( $value + $sign * 0.5 );
     return if $rounded >= $field->{min} && $rounded <= $field->{max};
     my $kept = $rounded < $field->{min} ? $field->{min} : $field->{max};
     return $self->finding(

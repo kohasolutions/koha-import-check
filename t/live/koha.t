@@ -1,9 +1,12 @@
 # Runs on a Koha server as the user of the site: make test-live. It only reads; the last tests prove it.
 use strict;
 use warnings;
+use utf8;
 
 use File::Temp qw();
 use Test::More;
+
+binmode $_, ':encoding(UTF-8)' for Test::More->builder->output, Test::More->builder->failure_output;
 
 use Koha::Contrib::ImportCheck::Profile;
 use Koha::Contrib::ImportCheck::Source::Koha;
@@ -40,6 +43,17 @@ is_deeply [ sort $profile->existing_barcodes( @some, 'no such barcode' ) ], [ so
     'finds barcodes, in groups';
 is_deeply [ $profile->existing_barcodes( lc("$some[0]") . q{  } ) ], [ db_key( $some[0] ) ], 'as the database compares';
 is $profile->clean_barcode('  12 3 '), C4::Circulation::barcodedecode('  12 3 '), 'cleans a barcode as Koha does';
+
+my @pairs = map { [ split /=/ ] }
+    qw( À1=A1 ß=ss æ=ae ø=o Đ=D ł=l أ=ا ی=ي ک=ك ہ=ه ة=ه ۱۲=12 ١٢=12 ـA=A Ａ１=A1 A–1=A-1 😀=😁 😀=A ति=त ё=е й=и ї=і ½=1/2 );
+push @pairs, [ "A\x{200C}B", 'AB' ], [ "A\x{A0}", 'A' ], [ "A\t", 'A' ], [ 'A 1', 'A1' ], [ "e\x{301}", 'é' ];
+for my $pair (@pairs) {
+    utf8::upgrade($_) for @{$pair};
+    my ($same) =
+        $dbh->selectrow_array( 'SELECT CONVERT(? USING utf8mb4) = CONVERT(? USING utf8mb4) COLLATE utf8mb4_unicode_ci',
+        undef, @{$pair} );
+    is db_key( $pair->[0] ) eq db_key( $pair->[1] ) ? 1 : 0, $same, "compares as the database: @{$pair}";
+}
 
 my $wrote = eval {
     local $SIG{__WARN__} = sub { };

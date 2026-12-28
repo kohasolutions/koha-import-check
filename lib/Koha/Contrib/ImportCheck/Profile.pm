@@ -25,6 +25,15 @@ sub new {
     croak 'The profile has no item fields'  unless ref $data->{item_fields} eq 'HASH' && %{ $data->{item_fields} };
     croak 'The barcodes in the profile are not a list' if defined $data->{barcodes} && ref $data->{barcodes} ne 'ARRAY';
 
+    for my $column ( sort keys %{ $data->{record_fields} // {} } ) {
+        my $field = $data->{record_fields}{$column};
+        croak "The record field $column in the profile is not complete"
+            unless ref $field eq 'HASH'
+            && ( $field->{max_length} // q{} ) =~ /\A[1-9][0-9]*\z/
+            && ref $field->{from} eq 'ARRAY'
+            && !grep { !/\A[0-9A-Za-z]{3} [\$][0-9A-Za-z]\z/ } @{ $field->{from} };
+    }
+
     my ( %tags, %values );
     for my $column ( sort keys %{ $data->{item_fields} } ) {
         my $field = $data->{item_fields}{$column};
@@ -99,6 +108,8 @@ sub item_field {
     return $self->{data}{item_fields}{$column};
 }
 
+sub record_fields { return $_[0]{data}{record_fields} // {} }
+
 sub record_item_type { return $_[0]{data}{record_item_type} }
 
 sub has_library {
@@ -172,6 +183,7 @@ A profile is a JSON file with no patron data:
       "barcode_filter": "",
       "libraries": ["CPL", "MPL"],
       "item_types": ["BK", "CF"],
+      "record_fields": { "biblioitems.cn_class": { "from": ["942 $h"], "max_length": 30 } },
       "record_item_type": { "tag": "942", "subfield": "c" },
       "item_fields": {
         "homebranch": { "tag": "952", "subfield": "a", "max_length": 10 },
@@ -221,6 +233,10 @@ The names of the mapped columns, in alphabetical order.
 =head2 has_library
 
 True when Koha has a library with this code, compared as its database compares.
+
+=head2 record_fields
+
+The short columns of a bibliographic record: how many characters they hold, and the MARC subfields that fill them.
 
 =head2 record_item_type
 

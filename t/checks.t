@@ -51,6 +51,7 @@ item_is( 'a control character does not count', { p => "\x07" . '1' x 32 } );
 item_is(
     'two barcodes in one item, joined with " | "',
     { p => [ '1' x 15, '2' x 15 ] },
+    'barcode-joined barcode wrong',
     'value-too-long barcode wrong/stops'
 );
 item_is( 'a call number of 256 characters', { o => 'x' x 256 }, 'value-too-long itemcallnumber wrong/stops' );
@@ -72,15 +73,24 @@ item_is( 'a list with no values is not used',    { j => '7' } );
 
 item_is( "the date $_", { d => $_ } ) for '2020-12-31', '20201231', '2020/1/5', '2020-12-31 10:00:00', '2024-02-29';
 item_is( "the date $_", { d => $_ }, 'date-unreadable dateaccessioned wrong/stops' )
-    for '31/12/2020', '2020', '2020-13-01', '2023-02-29', 'May 2020', '0000-00-00';
+    for '31/12/2020', '2020', '2020-12', '2020--12-31', '2020 12 31', '2020-12-311', '2020-13-01', '2023-02-29',
+    'May 2020', '0000-00-00';
+item_is( "the date $_", { d => $_ } ) for '2020.1.5', '2020-12-31T10:00:00', '2020-12-31.', '20201231100000';
+item_is( "the date $_", { d => $_ }, 'date-short-year dateaccessioned wrong' )
+    for '31/12/20', '1/2/20', '20-12-31', '201231';
+is_deeply check( { strict_sql_modes => $_->[0] }, 'add', record( 'One', { d => '2020-12-31x' } ) ), $_->[1],
+    "letters after a date, strict_sql_modes $_->[0]"
+    for [ 0, [] ], [ 1, ['1 date-unreadable dateaccessioned stops'] ];
 item_is( 'a due date, which Koha takes out', { q => 'nonsense' } );
 
-item_is( "the price $_",            { g => $_ } ) for '500', '12.5', '.5', '999999.99', '-3';
-item_is( "the price $_",            { g => $_ }, 'number-unreadable price wrong' ) for 'Rs 500', '1,250.00', 'Inf';
-item_is( 'a price that is too big', { v => '1000000' }, 'number-too-big replacementprice wrong/stops' );
-item_is( 'text for not for loan',   { 7 => 'yes' },     'number-unreadable notforloan wrong' );
-item_is( 'too many checkouts',      { l => '40000' },   'number-too-big issues wrong/stops' );
-item_is( 'the most checkouts',      { l => '32767' } );
+item_is( "the price $_", { g => $_ } ) for '500', '12.5', '.5', '999999.99', '-3';
+item_is( "the price $_", { g => $_ }, 'number-unreadable price wrong' )       for 'Rs 500', '1,250.00';
+item_is( "the price $_", { g => $_ }, 'number-unreadable price wrong/stops' ) for 'Inf',    'NaN';
+item_is( 'a price that is too big', { v => $_ }, 'number-too-big replacementprice wrong/stops' )
+    for '1000000', '999999.995';
+item_is( 'text for not for loan', { 7 => 'yes' },   'number-unreadable notforloan wrong' );
+item_is( 'too many checkouts',    { l => '40000' }, 'number-too-big issues wrong/stops' );
+item_is( 'the most checkouts',    { l => '32767' } );
 
 subtest 'what is saved in place of a bad number' => sub {
     my $profile = Koha::Contrib::ImportCheck::Profile->new(profile_data);
@@ -108,6 +118,19 @@ subtest 'the item type of the record' => sub {
     is_deeply $with->( ['NOPE'],       { y => 'BK' } ),  [], 'the type of the item comes first';
 };
 
+subtest 'a long value in 942' => sub {
+    my $with = sub {
+        my ( $strict, $length, @items ) = @_;
+        my $record = record( 'One', @items );
+        $record->append_fields( MARC::Field->new( '942', q{ }, q{ }, h => 'x' x $length ) );
+        return check( { strict_sql_modes => $strict }, 'add', $record );
+    };
+    is_deeply $with->( 0, 30, {} ), [],                                'as long as it may be';
+    is_deeply $with->( 0, 31, {} ), ['1 record-value-too-long wrong'], 'cut';
+    is_deeply $with->( 1, 31, {} ), ['1 record-value-too-long stops'], 'strict, with items: stops';
+    is_deeply $with->( 1, 31 ), ['1 record-value-too-long skipped'], 'strict, without items: lost';
+};
+
 subtest 'barcodes' => sub {
     my $barcodes = sub {
         my ( $over, @codes ) = @_;
@@ -120,7 +143,14 @@ subtest 'barcodes' => sub {
     is_deeply $barcodes->( {}, 'old1 ' ), ['1 barcode-exists barcode skipped'],
         'one that is in Koha, as the database compares';
     is_deeply $barcodes->( {}, ' OLD1' ), ['1 barcode-clash-cleaned barcode stops'], 'the same with a space before it';
+    is_deeply check( { barcodes => ['OLD1'] }, 'add', record( 'One', { p => 'OLD1', a => 'NOPE', d => 'x' } ) ),
+        ['1 barcode-exists barcode skipped'], 'an item that is left out has no other problem';
     is_deeply $barcodes->( {}, 'A1', 'a1' ), ['2 barcode-twice barcode skipped'], 'twice in the file';
+    is_deeply $barcodes->( {}, "A\x{6F1}", 'a1' ), ['2 barcode-twice barcode skipped'],
+        'Urdu digits are the same as others';
+    is_deeply $barcodes->( {}, 'Đ1', 'D1', 'Ø1', 'O1' ), [], 'letters that the database keeps apart';
+    is_deeply $barcodes->( {}, "\x{1F600}", "\x{1F601}" ), ['2 barcode-twice barcode skipped'],
+        'two emoji are the same';
     is_deeply $barcodes->( {}, 'A1', ' A1' ), ['2 barcode-clash-cleaned barcode stops'],
         'twice, once with a space before it';
     is_deeply $barcodes->( {}, ' A1', 'A1' ), ['2 barcode-twice barcode skipped'], 'the other way round: found';
@@ -156,6 +186,16 @@ subtest 'records' => sub {
     is_deeply check( {}, 'add', $plain ), [], 'plain English that does not say so';
     ( my $latin = $text->('CafX') ) =~ s/CafX/Caf\xE9/;
     is_deeply check( {}, 'add', $latin ), ['1 encoding-other wrong'], 'text that is not UTF-8';
+    my $xml = sub {
+        my $fields = join q{}, map {
+            qq{<datafield tag="$_->[0]" ind1=" " ind2=" "><subfield code="$_->[1]">$_->[2]</subfield></datafield>}
+        } @_;
+        return check( {}, 'add',
+            "<collection><record><leader>00000nam  2200000 i 4500</leader>$fields</record></collection>" );
+    };
+    is_deeply $xml->( [ 245, 'a', 'اردو' ] ), ['1 encoding-lost wrong'], 'MARCXML that does not say it is UTF-8';
+    is_deeply [ grep { /encoding/ } @{ $xml->( [ 245, 'a', 'Tea' ], [ 952, 'o', 'اردو' ] ) } ], [],
+        'only the text of an item: kept';
     my $whole = $text->('A long title');
     is_deeply check( {}, 'add', substr( $whole, 0, -6 ) . "\x1D" ), ['1 record-damaged wrong'], 'a record cut short';
     ( my $length = $whole ) =~ s/\A\d{5}/00999/;

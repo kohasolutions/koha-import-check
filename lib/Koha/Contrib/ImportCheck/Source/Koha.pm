@@ -6,6 +6,7 @@ use warnings;
 use Carp qw( croak );
 
 my $AT_ONCE = 500;
+my $SHORT   = 1000;
 
 my %INTEGER_BYTES = ( tinyint => 1, smallint => 2, mediumint => 3, int => 4, bigint => 8 );
 
@@ -40,6 +41,7 @@ sub profile_data {
         libraries        => $self->_list('SELECT branchcode FROM branches ORDER BY branchcode'),
         item_types       => $self->_list('SELECT itemtype FROM itemtypes ORDER BY itemtype'),
         item_fields      => $self->_item_fields($structure),
+        record_fields    => $self->_record_fields($structure),
         $type ? ( record_item_type => { tag => $type->{tagfield}, subfield => $type->{tagsubfield} } ) : (),
         $args{with_barcodes}
         ? ( barcodes => $self->_list('SELECT barcode FROM items WHERE barcode IS NOT NULL ORDER BY barcode') )
@@ -54,6 +56,7 @@ sub clean_barcode {
 
 sub existing_barcodes {
     my ( $self, @barcodes ) = @_;
+    utf8::upgrade($_) for @barcodes;    # or the database driver sends a letter such as É as one wrong byte
     my @found;
     while ( my @some = splice @barcodes, 0, $AT_ONCE ) {
         my $marks = join ',', ('?') x @some;
@@ -72,14 +75,37 @@ sub _has_barcode_plugin {
     return scalar grep { $_->can('item_barcode_transform') } Koha::Plugins->new->GetPlugins;
 }
 
-sub _item_fields {
-    my ( $self, $structure ) = @_;
-    my $columns = $self->{dbh}->selectall_hashref(
+sub _columns {
+    my ( $self, $table ) = @_;
+    return $self->{dbh}->selectall_hashref(
         'SELECT column_name AS name, data_type AS type, column_type AS full_type, is_nullable AS nullable,
                 character_maximum_length AS max_length, numeric_precision AS digits, numeric_scale AS decimals
          FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ?',
-        'name', { RaiseError => 1 }, 'items'
+        'name', { RaiseError => 1 }, $table
     );
+}
+
+# The short columns of a record. The long ones hold any value, Koha works out cn_sort itself, and it does not fill cn_suffix
+# for a new record (AddBiblio reads it under another name).
+sub _record_fields {
+    my ( $self, $structure ) = @_;
+    my %fields;
+    for my $table (qw( biblio biblioitems )) {
+        my $columns = $self->_columns($table);
+        for my $name ( grep { !/\Acn_(?:sort|suffix)\z/ } sort keys %{$columns} ) {
+            my $length = $columns->{$name}{max_length};
+            my $mapped = $structure->{"$table.$name"} or next;
+            next if !defined $length || $length > $SHORT;
+            $fields{"$table.$name"} =
+                { max_length => $length, from => [ map { "$_->{tagfield} \$$_->{tagsubfield}" } @{$mapped} ] };
+        }
+    }
+    return \%fields;
+}
+
+sub _item_fields {
+    my ( $self, $structure ) = @_;
+    my $columns = $self->_columns('items');
     my %fields;
     for my $name ( sort keys %{$columns} ) {
         my @mapped = @{ $structure->{"items.$name"} // [] } or next;

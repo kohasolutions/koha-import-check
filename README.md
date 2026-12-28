@@ -26,6 +26,9 @@ It finds:
 
 It never writes to Koha: its database session is read only.
 
+**How it is tested:** `make agree` gives each test file to the tool and then to Koha's own import, on a throwaway database, and
+compares what the tool said with what Koha saved. `t/agreement/last-run.txt` is the last run.
+
 `make test` runs the tests and `make lint` the style checks, both in the Koha container image. `make test-live` runs
 the read-only tests on a real Koha.
 

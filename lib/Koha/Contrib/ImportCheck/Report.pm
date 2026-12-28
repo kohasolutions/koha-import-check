@@ -133,7 +133,7 @@ sub as_json {
 sub as_csv {
     my ($self)  = @_;
     my $csv     = Text::CSV->new( { binary => 1, eol => "\n" } );
-    my @columns = qw( effect code record title_of_record field value koha advice );
+    my @columns = qw( effect code record item title_of_record field value koha advice );
     my $out     = q{};
     for my $row (
         \@columns,
@@ -199,7 +199,7 @@ Koha::Contrib::ImportCheck::Report - what was found, as text, JSON or CSV
 
 =head2 add
 
-Adds one finding (see L<Koha::Contrib::ImportCheck::Check/finding>) with its C<record> number and C<title_of_record>.
+Adds one finding (see L<Koha::Contrib::ImportCheck::Check/finding>) with its C<record> number, C<item> number and C<title_of_record>.
 
 =head2 add_limit
 

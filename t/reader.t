@@ -84,6 +84,19 @@ subtest 'MARCXML' => sub {
     unlike join( q{}, @{ $titles->(@read) } ), qr/SECRET/, 'a file cannot make the reader open another file';
 };
 
+subtest 'MARCXML that is not marked as UTF-8' => sub {
+    for my $case ( [ q{ }, 'اردو', 1 ], [ 'a', 'اردو', 0 ], [ q{ }, 'Tea', 0 ] ) {
+        my ( $flag, $title, $lost ) = @{$case};
+        my ( undef, $read ) = all_of(
+            file_of(
+                qq{<collection><record><leader>00000nam ${flag}2200000 i 4500</leader><datafield tag="245" ind1="1" ind2="0"><subfield code="a">$title</subfield></datafield></record></collection>}
+            )
+        );
+        is_deeply $read->{notes}, [ $lost ? { code => 'encoding-lost' } : () ],
+            "leader/09 \"$flag\", " . ( $title eq 'Tea' ? 'plain' : 'Urdu' );
+    }
+};
+
 ok !eval { Koha::Contrib::ImportCheck::Reader->new('/no/such/file'); 1 }, 'a missing file dies';
 like $@, qr/Cannot open/, 'and says so';
 

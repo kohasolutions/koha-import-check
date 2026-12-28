@@ -94,8 +94,11 @@ sub _next_xml {
     my $record = eval { MARC::File::XML->decode( $xml, 'UTF-8' ) };
     if ($record) {
         $self->{has_record} = 1;
-        return { record => $record } if $record->fields;
-        return { error  => 'It holds no fields', koha => 'leaves-out' };
+
+        # Without the UTF-8 mark in the leader Koha takes the text of MARCXML for MARC-8 and changes it.
+        my $lost = substr( $record->leader, 9, 1 ) ne 'a' && $record->as_formatted =~ /[^\x00-\x7F]/;
+        return { record => $record, notes => [ $lost ? { code => 'encoding-lost' } : () ] } if $record->fields;
+        return { error => 'It holds no fields', koha => 'leaves-out' };
     }
     my $error = _plain($@);
     return { error => $error, koha => 'repeats' } if $self->{has_record};
@@ -150,8 +153,8 @@ MARCXML only: Koha reads nothing from here on. It happens when the first record 
 
 =back
 
-C<notes> lists what is wrong with an ISO 2709 record that can be read: C<encoding-flag> (UTF-8 text, and the leader does not
-say so), C<encoding-other> (text that is not UTF-8) and C<record-damaged> (parts of it are lost).
+C<notes> lists what is wrong with a record that can be read: C<encoding-flag> (UTF-8 text, and the leader does not say so),
+C<encoding-lost> (the same in MARCXML, where Koha loses letters), C<encoding-other> (text that is not UTF-8) and C<record-damaged> (parts of it are lost).
 
 =head1 METHODS
 

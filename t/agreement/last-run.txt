@@ -1,0 +1,63 @@
+strict_sql_modes 0: Koha 26.11.00.000, 483 files, 483 agree
+  2 x changed 942 $2
+  2 x changed 942 $c
+  133 x changed 942 $h
+  128 x changed barcode
+  1 x changed cn_sort
+  1 x changed cn_source
+  149 x changed coded_location_qualifier
+  1 x changed copynumber
+  433 x changed dateaccessioned
+  1 x changed datelastseen
+  1 x changed homebranch
+  190 x changed issues
+  229 x changed itemcallnumber
+  142 x changed itemlost
+  156 x changed itype
+  1 x changed location
+  251 x changed notforloan
+  497 x changed price
+  1 x changed restricted
+  1 x changed stocknumber
+  1 x changed withdrawn
+  2 x joined
+  469 x left out
+  4 x loss
+  18 x no holdingbranch
+  35 x no homebranch
+  125 x no title
+  37 x no type
+  224 x not listed ccode
+  129 x not listed itemlost
+  360 x not listed location
+  242 x not listed notforloan
+  1 x not listed restricted
+  1 x replaced
+  209 x stop
+  353 x unknown type
+  9 x unreadable
+strict_sql_modes 1: Koha 26.11.00.000, 483 files, 483 agree
+  5 x changed dateaccessioned
+  1 x changed issues
+  8 x changed itemlost
+  8 x changed notforloan
+  15 x changed price
+  1 x changed restricted
+  1 x changed withdrawn
+  1 x joined
+  32 x left out
+  4 x loss
+  17 x lost
+  4 x no holdingbranch
+  4 x no homebranch
+  15 x no title
+  5 x no type
+  11 x not listed ccode
+  7 x not listed itemlost
+  18 x not listed location
+  8 x not listed notforloan
+  1 x not listed restricted
+  1 x replaced
+  353 x stop
+  20 x unknown type
+  9 x unreadable

@@ -287,6 +287,38 @@
     "MPL"
   ],
   "marcflavour": "MARC21",
+  "record_fields": {
+    "biblioitems.cn_class": {
+      "from": [
+        "942 $h"
+      ],
+      "max_length": 30
+    },
+    "biblioitems.cn_item": {
+      "from": [
+        "942 $i"
+      ],
+      "max_length": 10
+    },
+    "biblioitems.cn_source": {
+      "from": [
+        "942 $2"
+      ],
+      "max_length": 10
+    },
+    "biblioitems.cn_suffix": {
+      "from": [
+        "942 $m"
+      ],
+      "max_length": 10
+    },
+    "biblioitems.itemtype": {
+      "from": [
+        "942 $c"
+      ],
+      "max_length": 10
+    }
+  },
   "record_item_type": {
     "subfield": "c",
     "tag": "942"

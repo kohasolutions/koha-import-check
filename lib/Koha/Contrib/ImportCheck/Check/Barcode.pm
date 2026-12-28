@@ -27,7 +27,25 @@ sub _saved {
 sub item {
     my ( $self, $item, $context ) = @_;
     my $barcode = $item->{barcode} // return;
-    my $before  = $self->_where( db_key($barcode) );
+    return ( $self->_joined($barcode), $self->_used( $barcode, $context ) );
+}
+
+sub _joined {
+    my ( $self, $barcode ) = @_;
+    return if $barcode !~ / [|] /;
+    return $self->finding(
+        'barcode', $barcode,
+        code   => 'barcode-joined',
+        title  => 'Two barcodes in one item',
+        effect => 'wrong',
+        koha   => 'Koha joins them into one barcode, with no message.',
+        advice => 'Leave one barcode in each item.',
+    );
+}
+
+sub _used {
+    my ( $self, $barcode, $context ) = @_;
+    my $before = $self->_where( db_key($barcode) );
     return $self->_found( $barcode, $before ) if $before;
 
     my $cleaned = $self->profile->clean_barcode($barcode);
@@ -93,6 +111,7 @@ Koha::Contrib::ImportCheck::Check::Barcode - barcodes that are used already
 Follows the order of the file, as the import does. Koha first looks for the barcode exactly as it is in the file: when it is
 there, only this item is left out (C<barcode-exists>, C<barcode-twice>). Then it cleans the barcode and the database cuts it.
 When the result is there, nothing catches it and the import stops (C<barcode-clash-cleaned>, C<barcode-clash-cut>).
+C<barcode-joined> is an item with two barcodes.
 
 =head1 METHODS
 

@@ -11,6 +11,7 @@ use Koha::Contrib::ImportCheck::Check::ItemType;
 use Koha::Contrib::ImportCheck::Check::LibraryMissing;
 use Koha::Contrib::ImportCheck::Check::LibraryUnknown;
 use Koha::Contrib::ImportCheck::Check::NumberUnreadable;
+use Koha::Contrib::ImportCheck::Check::RecordValueTooLong;
 use Koha::Contrib::ImportCheck::Check::Structure;
 use Koha::Contrib::ImportCheck::Check::Title;
 use Koha::Contrib::ImportCheck::Check::ValueNotAuthorised;
@@ -21,7 +22,7 @@ use Koha::Contrib::ImportCheck::Report;
 our $VERSION = '0.001';
 
 my @CHECKS = map { "Koha::Contrib::ImportCheck::Check::$_" } qw(
-    Structure Title LibraryUnknown LibraryMissing Barcode ItemType ValueTooLong DateUnreadable NumberUnreadable
+    Structure Title RecordValueTooLong LibraryUnknown LibraryMissing Barcode ItemType ValueTooLong DateUnreadable NumberUnreadable
     ValueNotAuthorised
 );
 
@@ -78,13 +79,40 @@ sub _judge {
         return;
     }
     $where{title_of_record} = $read->{record}->subfield( '245', 'a' );
-    $report->add( { %where, %{$_} } ) for map { $_->record($read) } @{$checks};
+    $read->{values} = $self->_record_values( $read->{record} );
     my $context = { number => $read->{number}, record_item_type => $self->_record_item_type( $read->{record} ) };
+    my @of_items;
+    $read->{saved_items} = 0;
     for my $item ( @{ $read->{items} } ) {
         $report->count_item;
-        $report->add( { %where, %{$_} } ) for map { $_->item( $item, $context ) } @{$checks};
+        $where{item}++;
+        my @found = map { $_->item( $item, $context ) } @{$checks};
+
+        # Koha never saves an item it leaves out, so nothing else about it matters.
+        my @left_out = grep { $_->{effect} eq 'skipped' } @found;
+        $read->{saved_items}++ if !@left_out;
+        push @of_items, map { +{ %where, %{$_} } } @left_out ? @left_out : @found;
     }
+    delete $where{item};
+    $report->add( { %where, %{$_} } ) for map { $_->record($read) } @{$checks};
+    $report->add($_) for @of_items;
     return;
+}
+
+sub _record_values {
+    my ( $self, $record ) = @_;
+    my $fields = $self->{profile}->record_fields;
+    my %values;
+    for my $column ( keys %{$fields} ) {
+        my @found;
+        for my $from ( @{ $fields->{$column}{from} } ) {
+            my ( $tag, $subfield ) = $from =~ /\A(...) .(.)\z/;
+            push @found, map { $_->is_control_field ? $_->data : $_->subfield($subfield) } $record->field($tag);
+        }
+        my $value = _joined(@found);
+        $values{$column} = $value if defined $value;
+    }
+    return \%values;
 }
 
 sub _record_item_type {

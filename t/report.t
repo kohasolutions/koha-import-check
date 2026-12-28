@@ -39,8 +39,8 @@ open my $in, '<:encoding(UTF-8)', \(
     my $bytes = do { my $t = $odd->as_csv; utf8::encode($t); $t }
 ) or die $!;
 my $rows = Text::CSV->new( { binary => 1 } )->getline_all($in);
-is $rows->[1][3], 'اردو, "x"', 'CSV keeps commas, quotes and Urdu';
-is $rows->[1][5], q{'=1+1},    'and a formula is written as text';
+is $rows->[1][4], 'اردو, "x"', 'CSV keeps commas, quotes and Urdu';
+is $rows->[1][6], q{'=1+1},    'and a formula is written as text';
 unlike $report->( record( 'One', { a => "\e[2J" } ) )->as_text, qr/\e/, 'control characters do not reach the terminal';
 
 my $marc  = '<record><leader>00000nam  2200000 i 4500</leader><controlfield tag="%s">1</controlfield></record>';
