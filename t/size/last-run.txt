@@ -1,0 +1,8 @@
+koha-import-check 95c96db, 2026-12-28T06:38:05Z
+Koha 26.11.00.000, 11.8.10-MariaDB-ubu2404, Intel(R) Core(TM) i5-8400H CPU @ 2.50GHz, one processor core for each run
+100000 records in each file; clean.mrc 84 MB, bad.mrc 128 MB
+checked on the Koha server, 1,000 barcodes in Koha already: 153 s, 239 MB, exit 2
+the same file with a saved profile: 134 s, 52 MB, exit 0
+every item with five faults, text report: 172 s, 160 MB, exit 2
+the same, CSV report: 179 s, 160 MB, exit 2
+CSV lines: 750001

@@ -3,6 +3,7 @@ use warnings;
 use utf8;
 
 use Test::More;
+use lib 't/lib';
 use TestMarc qw( profile_data );
 
 use Koha::Contrib::ImportCheck::Profile;

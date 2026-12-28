@@ -28,10 +28,10 @@ one() {
 }
 pids=(); for m in 0 1; do for ((h = 0; h < shards; h++)); do one $m "$h" & pids+=($!); done; done
 r=0; for p in "${pids[@]}"; do wait "$p" || r=1; done; [ $r = 0 ] || exit 1
-for m in 0 1; do
+{ echo "koha-import-check $(git -C "$tool" describe --always --dirty), $(date -u +%FT%TZ), database $(db -N -e 'SELECT VERSION()')"; for m in 0 1; do
   jq -rs --arg m $m '"strict_sql_modes \($m): Koha \(.[0].koha), \(map(.files)|add) files, \(map(.agree)|add) agree",
     ([.[].seen|to_entries[]]|group_by(.key)|map("  \(map(.value)|add) x \(.[0].key)")|.[]),
     (map(.differ)|add|.[]|"DIFFERS \(.case)\n   tool: \(.says)\n   Koha: \(.did) \(.status) \(.died // "") \(.log)\n   file: \(.records)"), "seconds: \(map(.time))"' "$work/${m}"_*.json
-done | tee "$work/result"
+done; } | tee "$work/result"
 [ -z "${KEEP:-}" ] || cp "$work/result" "$KEEP"
 ! grep -q '^DIFFERS' "$work/result"

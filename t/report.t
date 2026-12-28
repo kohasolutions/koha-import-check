@@ -4,6 +4,7 @@ use utf8;
 
 use JSON::PP qw();
 use Test::More;
+use lib 't/lib';
 use TestMarc qw( file_of profile_data record );
 use Text::CSV;
 

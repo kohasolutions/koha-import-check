@@ -1,0 +1,6 @@
+Revision history for Koha-Contrib-ImportCheck
+
+1.0.0  2026-12-28
+    - First release: the command koha-import-check and the module Koha::Contrib::ImportCheck.
+    - Finds what stops Koha's MARC import, what it leaves out, and what it saves wrongly.
+    - Reads the codes and field lengths of the Koha on the server, or a profile saved from it.

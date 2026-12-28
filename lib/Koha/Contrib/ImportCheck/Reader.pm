@@ -110,6 +110,7 @@ sub _plain {
     my ($message) = @_;
     $message = "$message";
     $message =~ s/ at \S+ line \d+.*//s;
+    $message =~ s/ in record \d+\s*\z//;    # the count of the MARC module, which starts again for each record
     $message =~ s/\s+/ /g;
     $message =~ s/\A | \z//g;
     return $message;

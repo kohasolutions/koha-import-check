@@ -19,7 +19,7 @@ use Koha::Contrib::ImportCheck::Check::ValueTooLong;
 use Koha::Contrib::ImportCheck::Reader;
 use Koha::Contrib::ImportCheck::Report;
 
-our $VERSION = '0.001';
+our $VERSION = '1.0.0';
 
 my @CHECKS = map { "Koha::Contrib::ImportCheck::Check::$_" } qw(
     Structure Title RecordValueTooLong LibraryUnknown LibraryMissing Barcode ItemType ValueTooLong DateUnreadable NumberUnreadable

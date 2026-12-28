@@ -4,6 +4,7 @@ use utf8;
 
 use File::Temp qw();
 use Test::More;
+use lib 't/lib';
 use TestMarc qw( file_of record );
 
 use Koha::Contrib::ImportCheck::Reader;
