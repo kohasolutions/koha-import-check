@@ -1,10 +1,13 @@
 # make test    unit tests in the Koha container image, with no network and no Koha database
+# make test-live  the read-only tests on the Koha of the container koha-koha-1
 # make lint    perltidy and perlcritic, in the same image
 # make sample  write examples/books.mrc again
-.PHONY: test lint sample
+.PHONY: test test-live lint sample
 IMAGE ?= koha/koha-testing:main
 IN = docker run --rm --pull never --network none --memory 1g --user "$$(id -u):$$(id -g)" -e HOME=/tmp -w /src --entrypoint
 FILES = bin/koha-import-check $$(find lib t examples -name '*.p[lm]' -o -name '*.t')
+test-live:
+	bash t/live/run.sh
 test:
 	$(IN) prove -v "$(CURDIR):/src:ro" $(IMAGE) -j4 -Ilib -It/lib t/
 lint:

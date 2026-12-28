@@ -45,7 +45,16 @@ unlike $report->( record( 'One', { a => "\e[2J" } ) )->as_text, qr/\e/, 'control
 
 my $marc  = '<record><leader>00000nam  2200000 i 4500</leader><controlfield tag="%s">1</controlfield></record>';
 my $twice = $report->( '<collection>' . sprintf( $marc, '001' ) . sprintf( $marc, '1' ) . '</collection>' );
-like $twice->as_text, qr/record 2\n +Koha: +Koha imports the record before it a second time/, 'a bad MARCXML record';
+like $twice->as_text, qr/in record 2\n +Koha: +Koha imports the record before it a second time/, 'a bad MARCXML record';
 is $twice->exit_code, 2, 'is a record that is lost: 2';
+
+my $many = $report->( map { record( "Book $_", { y => "T$_" } ) } 1 .. 25 )->as_text;
+is scalar( () = $many =~ /"T\d+" in record/g ), 20, 'one problem shows 20 values';
+is scalar( () = $many =~ /To do:/g ),           1,  'and explains it once';
+like $many, qr/ 5 more values; --format csv lists them all/,      'and says how many more there are';
+like $many, qr/NOT CHECKED\n  Barcodes that are in Koha already/, 'the text says what was not checked';
+
+like $report->( record( 'One', { p => '1' } ) )->as_text, qr/NOT CHECKED/,
+    'and says it for every file, not only the first';
 
 done_testing;

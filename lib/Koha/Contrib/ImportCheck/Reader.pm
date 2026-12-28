@@ -7,6 +7,9 @@ use Carp qw( croak );
 use MARC::File::USMARC;
 use MARC::File::XML;
 
+# What the MARC module warns about and Koha still imports whole.
+my $HARMLESS = qr/\A(?:Invalid record (?:length|terminator)|Invalid indicator|Entirely empty subfield)/;
+
 sub new {
     my ( $class, $path ) = @_;
     open my $fh, '<:raw', $path or croak "Cannot open $path: $!";    ## no critic (RequireBriefOpen)
@@ -51,15 +54,23 @@ sub _decode_iso {
     my $is_utf = utf8::decode($text);
 
     # Koha reads the text of such a record as UTF-8 whatever its leader says (C4::Charset::MarcToUTF8Record).
+    my @notes;
+    push @notes, { code => 'encoding-other' } if !$is_utf;
+    push @notes, { code => 'encoding-flag' }  if $is_utf && $raw =~ /[^\x00-\x7F]/ && substr( $raw, 9, 1 ) ne 'a';
     substr $raw, 9, 1, $is_utf ? 'a' : q{ } if length $raw > 24;
     my @warnings;
     my $record = eval {
         local $SIG{__WARN__} = sub { push @warnings, $_[0] };
         MARC::File::USMARC->decode($raw);
     };
-    return { record => $record } if $record && $record->fields;
+    push @warnings, $record->warnings if $record;
+    if ( $record && $record->fields ) {
+        my ($damage) = grep { !/$HARMLESS/ } @warnings;
+        push @notes, { code => 'record-damaged', value => _plain($damage) } if $damage;
+        return { record => $record, notes => \@notes };
+    }
     return {
-        error => _plain( $@ || ( $record ? $record->warnings : () )[0] || $warnings[0] || 'It holds no fields' ),
+        error => _plain( $@ || $warnings[0] || 'It holds no fields' ),
         koha  => 'leaves-out'
     };
 }
@@ -115,7 +126,7 @@ Koha::Contrib::ImportCheck::Reader - one MARC record at a time, from ISO 2709 or
 
     my $reader = Koha::Contrib::ImportCheck::Reader->new('books.mrc');
     while ( my $read = $reader->next ) {
-        # { number => 1, record => MARC::Record } or { number => 2, error => 'why', koha => 'repeats' }
+        # { number => 1, record => MARC::Record, notes => [ { code => 'encoding-flag' } ] } or { number => 2, error => 'why', koha => 'repeats' }
     }
 
 =head1 DESCRIPTION
@@ -138,6 +149,9 @@ MARCXML only: Koha imports the record before it a second time, in its place, and
 MARCXML only: Koha reads nothing from here on. It happens when the first record is bad, or a record has no end.
 
 =back
+
+C<notes> lists what is wrong with an ISO 2709 record that can be read: C<encoding-flag> (UTF-8 text, and the leader does not
+say so), C<encoding-other> (text that is not UTF-8) and C<record-damaged> (parts of it are lost).
 
 =head1 METHODS
 

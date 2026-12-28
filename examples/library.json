@@ -1,18 +1,295 @@
 {
+  "barcode_filter": "",
+  "barcode_plugins": 0,
   "format": 1,
-  "koha_version": "26.11.00.000",
-  "marcflavour": "MARC21",
-  "strict_sql_modes": 0,
-  "libraries": ["CPL", "FFL", "MPL"],
   "item_fields": {
-    "barcode": { "tag": "952", "subfield": "p", "max_length": 32 },
-    "ccode": { "tag": "952", "subfield": "8", "max_length": 80 },
-    "dateaccessioned": { "tag": "952", "subfield": "d" },
-    "holdingbranch": { "tag": "952", "subfield": "b", "max_length": 10 },
-    "homebranch": { "tag": "952", "subfield": "a", "max_length": 10 },
-    "itemcallnumber": { "tag": "952", "subfield": "o", "max_length": 255 },
-    "itype": { "tag": "952", "subfield": "y", "max_length": 10 },
-    "location": { "tag": "952", "subfield": "c", "max_length": 80 },
-    "price": { "tag": "952", "subfield": "g" }
-  }
+    "barcode": {
+      "max_length": 32,
+      "subfield": "p",
+      "tag": "952",
+      "type": "text"
+    },
+    "booksellerid": {
+      "max_length": 4294967295,
+      "subfield": "e",
+      "tag": "952",
+      "type": "text"
+    },
+    "ccode": {
+      "max_length": 80,
+      "subfield": "8",
+      "tag": "952",
+      "type": "text",
+      "values": [
+        "FIC",
+        "NFIC",
+        "REF"
+      ]
+    },
+    "cn_sort": {
+      "max_length": 255,
+      "subfield": "6",
+      "tag": "952",
+      "type": "text"
+    },
+    "cn_source": {
+      "max_length": 10,
+      "subfield": "2",
+      "tag": "952",
+      "type": "text"
+    },
+    "coded_location_qualifier": {
+      "max_length": 10,
+      "subfield": "f",
+      "tag": "952",
+      "type": "text"
+    },
+    "copynumber": {
+      "max_length": 32,
+      "subfield": "t",
+      "tag": "952",
+      "type": "text"
+    },
+    "damaged": {
+      "max": 127,
+      "min": -128,
+      "nullable": 0,
+      "subfield": "4",
+      "tag": "952",
+      "type": "integer",
+      "values": [
+        "1"
+      ]
+    },
+    "dateaccessioned": {
+      "subfield": "d",
+      "tag": "952",
+      "type": "date"
+    },
+    "datelastborrowed": {
+      "subfield": "s",
+      "tag": "952",
+      "type": "date"
+    },
+    "datelastseen": {
+      "subfield": "r",
+      "tag": "952",
+      "type": "date"
+    },
+    "enumchron": {
+      "max_length": 16777215,
+      "subfield": "h",
+      "tag": "952",
+      "type": "text"
+    },
+    "holdingbranch": {
+      "max_length": 10,
+      "subfield": "b",
+      "tag": "952",
+      "type": "text"
+    },
+    "homebranch": {
+      "max_length": 10,
+      "subfield": "a",
+      "tag": "952",
+      "type": "text"
+    },
+    "issues": {
+      "max": 32767,
+      "min": -32768,
+      "nullable": 1,
+      "subfield": "l",
+      "tag": "952",
+      "type": "integer"
+    },
+    "itemcallnumber": {
+      "max_length": 255,
+      "subfield": "o",
+      "tag": "952",
+      "type": "text"
+    },
+    "itemlost": {
+      "max": 127,
+      "min": -128,
+      "nullable": 0,
+      "subfield": "1",
+      "tag": "952",
+      "type": "integer",
+      "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "itemnotes": {
+      "max_length": 4294967295,
+      "subfield": "z",
+      "tag": "952",
+      "type": "text"
+    },
+    "itemnotes_nonpublic": {
+      "max_length": 4294967295,
+      "subfield": "x",
+      "tag": "952",
+      "type": "text"
+    },
+    "itemnumber": {
+      "max": 2147483647,
+      "min": -2147483648,
+      "nullable": 0,
+      "subfield": "9",
+      "tag": "952",
+      "type": "integer"
+    },
+    "itype": {
+      "max_length": 10,
+      "subfield": "y",
+      "tag": "952",
+      "type": "text"
+    },
+    "location": {
+      "max_length": 80,
+      "subfield": "c",
+      "tag": "952",
+      "type": "text",
+      "values": [
+        "AV",
+        "CART",
+        "CHILD",
+        "DISPLAY",
+        "FIC",
+        "GEN",
+        "NEW",
+        "PROC",
+        "REF",
+        "STAFF",
+        "THESIS"
+      ]
+    },
+    "materials": {
+      "max_length": 16777215,
+      "subfield": "3",
+      "tag": "952",
+      "type": "text"
+    },
+    "notforloan": {
+      "max": 127,
+      "min": -128,
+      "nullable": 0,
+      "subfield": "7",
+      "tag": "952",
+      "type": "integer",
+      "values": [
+        "-1",
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "onloan": {
+      "subfield": "q",
+      "tag": "952",
+      "type": "date"
+    },
+    "price": {
+      "max": "999999.99",
+      "min": "-999999.99",
+      "nullable": 1,
+      "subfield": "g",
+      "tag": "952",
+      "type": "decimal"
+    },
+    "renewals": {
+      "max": 32767,
+      "min": -32768,
+      "nullable": 1,
+      "subfield": "m",
+      "tag": "952",
+      "type": "integer"
+    },
+    "replacementprice": {
+      "max": "999999.99",
+      "min": "-999999.99",
+      "nullable": 1,
+      "subfield": "v",
+      "tag": "952",
+      "type": "decimal"
+    },
+    "replacementpricedate": {
+      "subfield": "w",
+      "tag": "952",
+      "type": "date"
+    },
+    "reserves": {
+      "max": 32767,
+      "min": -32768,
+      "nullable": 1,
+      "subfield": "n",
+      "tag": "952",
+      "type": "integer"
+    },
+    "restricted": {
+      "max": 127,
+      "min": -128,
+      "nullable": 1,
+      "subfield": "5",
+      "tag": "952",
+      "type": "integer",
+      "values": [
+        "1"
+      ]
+    },
+    "stack": {
+      "max": 127,
+      "min": -128,
+      "nullable": 1,
+      "subfield": "j",
+      "tag": "952",
+      "type": "integer"
+    },
+    "stocknumber": {
+      "max_length": 80,
+      "subfield": "i",
+      "tag": "952",
+      "type": "text"
+    },
+    "uri": {
+      "max_length": 16777215,
+      "subfield": "u",
+      "tag": "952",
+      "type": "text"
+    },
+    "withdrawn": {
+      "max": 127,
+      "min": -128,
+      "nullable": 0,
+      "subfield": "0",
+      "tag": "952",
+      "type": "integer",
+      "values": [
+        "1"
+      ]
+    }
+  },
+  "item_types": [
+    "BK",
+    "CF",
+    "CR",
+    "MU",
+    "REF"
+  ],
+  "koha_version": "26.11.00.000",
+  "libraries": [
+    "CPL",
+    "FFL",
+    "MPL"
+  ],
+  "marcflavour": "MARC21",
+  "record_item_type": {
+    "subfield": "c",
+    "tag": "942"
+  },
+  "strict_sql_modes": 0
 }

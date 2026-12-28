@@ -5,6 +5,7 @@ use warnings;
 
 use Exporter   qw( import );
 use File::Temp qw();
+use JSON::PP   qw();
 use MARC::Field;
 use MARC::Record;
 
@@ -40,25 +41,13 @@ sub file_of {
     return $file;
 }
 
+# The profile of examples/, which came from a real Koha, with some keys changed.
 sub profile_data {
     my (%over) = @_;
-    my %max = (
-        homebranch      => [ a => 10 ],
-        holdingbranch   => [ b => 10 ],
-        itype           => [ y => 10 ],
-        barcode         => [ p => 32 ],
-        itemcallnumber  => [ o => 255 ],
-        dateaccessioned => ['d']
-    );
-    return {
-        format           => 1,
-        koha_version     => '26.11.00.000',
-        marcflavour      => 'MARC21',
-        strict_sql_modes => 0,
-        libraries        => [qw( CPL MPL )],
-        item_fields => { map { $_ => { tag => '952', subfield => $max{$_}[0], max_length => $max{$_}[1] } } keys %max },
-        %over,
-    };
+    open my $in, '<:raw', 'examples/library.json' or die "Cannot read the example profile: $!";
+    my $data = JSON::PP->new->decode( do { local $/ = undef; <$in> } );
+    close $in or die $!;
+    return { %{$data}, %over };
 }
 
 1;

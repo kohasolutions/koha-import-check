@@ -18,10 +18,13 @@ my %HEADING = (
 );
 my %EXIT     = ( stops => 2, skipped => 2, wrong => 1, note => 0 );
 my $EXAMPLES = 5;
+my $VALUES   = 20;
 
 sub new {
     my ( $class, %args ) = @_;
-    return bless { file => $args{file}, format => $args{format}, records => 0, items => 0, findings => [] }, $class;
+    return
+        bless { file => $args{file}, format => $args{format}, records => 0, items => 0, findings => [], limits => [] },
+        $class;
 }
 
 sub count_record { $_[0]{records}++; return }
@@ -34,6 +37,8 @@ sub add {
     push @{ $self->{findings} }, $finding;
     return;
 }
+
+sub add_limit { push @{ $_[0]{limits} }, $_[1]; return }
 
 sub exit_code {
     my ($self) = @_;
@@ -73,17 +78,40 @@ sub as_text {
         push @lines, 'No problems found.';
     }
     for my $effect (@EFFECTS) {
-        my @groups = $self->_groups($effect) or next;
-        push @lines, q{}, $HEADING{$effect};
-        for my $group (@groups) {
-            push @lines, "  $group->{title}" . ( defined $group->{field} ? " ($group->{field})" : q{} ),
-                defined $group->{value} ? '    Value:   ' . _shown( $group->{value} ) : (),
-                '    Where:   ' . _where( $group->{records} ),
-                "    Koha:    $group->{koha}",
-                "    To do:   $group->{advice}";
-        }
+        my @problems = _problems( $self->_groups($effect) ) or next;
+        push @lines, q{}, $HEADING{$effect}, map { _entry($_) } @problems;
     }
+    push @lines, q{}, 'NOT CHECKED', map { "  $_" } @{ $self->{limits} } if @{ $self->{limits} };
     return join( "\n", @lines ) . "\n";
+}
+
+# Values with the same problem and the same advice are listed together.
+sub _problems {
+    my (@groups) = @_;
+    my ( %problem, %count, @order );
+    for my $group (@groups) {
+        my $name = $group->{title} . ( defined $group->{field} ? " ($group->{field})" : q{} );
+        my $key  = join "\0", $name, $group->{koha}, $group->{advice};
+        next if ++$count{$name} > $VALUES;
+        push @order, $problem{$key} = { %{$group}, name => $name, groups => [] } unless $problem{$key};
+        push @{ $problem{$key}{groups} }, $group;
+    }
+    my %last = map { $_->{name} => $_ } @order;
+    $last{$_}{more} = $count{$_} - $VALUES for grep { $count{$_} > $VALUES } keys %count;
+    return @order;
+}
+
+sub _entry {
+    my ($problem) = @_;
+    my @found = map { ( defined $_->{value} ? _shown( $_->{value} ) . q{ in } : 'In ' ) . _where( $_->{records} ) }
+        @{ $problem->{groups} };
+    push @found, _many( $problem->{more}, 'more value' ) . '; --format csv lists them all' if $problem->{more};
+    return (
+        "  $problem->{name}",
+        ( map { "    $_" } @found ),
+        "    Koha:  $problem->{koha}",
+        "    To do: $problem->{advice}"
+    );
 }
 
 sub as_json {
@@ -96,6 +124,7 @@ sub as_json {
             items     => $self->{items},
             stops_at  => $self->first_stop,
             exit_code => $self->exit_code,
+            limits    => $self->{limits},
             findings  => $self->{findings},
         }
     );
@@ -171,6 +200,10 @@ Koha::Contrib::ImportCheck::Report - what was found, as text, JSON or CSV
 =head2 add
 
 Adds one finding (see L<Koha::Contrib::ImportCheck::Check/finding>) with its C<record> number and C<title_of_record>.
+
+=head2 add_limit
+
+One sentence on something that could not be checked.
 
 =head2 findings
 

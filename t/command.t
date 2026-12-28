@@ -33,12 +33,15 @@ for my $format (qw( json csv )) {
     like $out, qr/library-unknown/, "$format: the findings";
 }
 my %cannot = (
-    'no file'           => [ [@profile],                                            qr/Give one MARC file/ ],
-    'no profile'        => [ ['examples/books.mrc'],                                qr/Give the profile/ ],
-    'a missing file'    => [ [ @profile, 'no.mrc' ],                                qr/Cannot open no\.mrc/ ],
-    'a missing profile' => [ [ '--profile', 'no.json', 'examples/books.mrc' ],      qr/Cannot open the profile/ ],
-    'an unknown format' => [ [ @profile, '--format', 'pdf', 'examples/books.mrc' ], qr/text, json or csv/ ],
-    'an unknown option' => [ [ @profile, '--nope', 'examples/books.mrc' ],          qr/nope/ ],
+    'no file'              => [ [@profile],             qr/Give one MARC file/ ],
+    'no profile'           => [ ['examples/books.mrc'], qr/No profile was given and Koha cannot be used here/ ],
+    'a missing file'       => [ [ @profile, 'no.mrc' ], qr/Cannot open no\.mrc/ ],
+    'a missing profile'    => [ [ '--profile', 'no.json', 'examples/books.mrc' ],      qr/Cannot open the profile/ ],
+    'an unknown format'    => [ [ @profile, '--format', 'pdf', 'examples/books.mrc' ], qr/text, json or csv/ ],
+    'unknown --items'      => [ [ @profile, '--items', 'x', 'examples/books.mrc' ],    qr/add or replace/ ],
+    'barcodes for nothing' => [ [ @profile, '--with-barcodes', 'examples/books.mrc' ], qr/goes with --save-profile/ ],
+    'a profile from a profile' => [ [ @profile, '--save-profile', 'x.json' ],     qr/leave --profile out/ ],
+    'an unknown option'        => [ [ @profile, '--nope', 'examples/books.mrc' ], qr/nope/ ],
 );
 for my $name ( sort keys %cannot ) {
     ( $code, $out, $err ) = run( @{ $cannot{$name}[0] } );

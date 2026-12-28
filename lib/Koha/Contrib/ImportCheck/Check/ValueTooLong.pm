@@ -12,8 +12,12 @@ sub item {
     my ( $self, $item ) = @_;
     my @findings;
     for my $column ( sort keys %{$item} ) {
-        my $max   = $self->profile->item_field($column)->{max_length} // next;
+        my $max = $self->profile->item_field($column)->{max_length} // next;
+
+        # Koha works out the sorting form itself when there is a call number or a classification source.
+        next if $column eq 'cn_sort' && ( defined $item->{itemcallnumber} || defined $item->{cn_source} );
         my $value = $item->{$column};
+        $value = $self->profile->clean_barcode($value) if $column eq 'barcode';
         ( my $counted = $value ) =~ s/ +\z//;    # the database drops spaces at the end without a word
         my $length = length $counted;
         next if $length <= $max;

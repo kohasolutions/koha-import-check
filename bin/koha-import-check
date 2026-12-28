@@ -16,21 +16,34 @@ use Koha::Contrib::ImportCheck::Profile;
 my $CANNOT_RUN = 3;
 my %WRITE      = ( text => 'as_text', json => 'as_json', csv => 'as_csv' );
 
-my %option = ( format => 'text' );
-GetOptions( \%option, 'profile=s', 'format=s', 'help|h', 'version' ) or pod2usage( -exitval => $CANNOT_RUN );
-pod2usage( -exitval => 0, -verbose => 1 ) if $option{help};
+my %option = ( format => 'text', items => 'add' );
+GetOptions( \%option, qw( profile=s save-profile=s with-barcodes items=s format=s help|h version ) )
+    or pod2usage( -exitval => $CANNOT_RUN );
+pod2usage( -exitval => 0, -verbose => 2, -noperldoc => 1 ) if $option{help};
 if ( $option{version} ) {
     print "koha-import-check $Koha::Contrib::ImportCheck::VERSION\n";
     exit 0;
 }
-usage('Give one MARC file')                                     if @ARGV != 1;
-usage('Give the profile of your Koha: --profile library.json')  if !defined $option{profile};
+my $save = $option{'save-profile'};
+usage('Give one MARC file')                                     if @ARGV > 1 || !@ARGV      && !defined $save;
+usage('--save-profile reads your Koha: leave --profile out')    if defined $save            && defined $option{profile};
+usage('--with-barcodes goes with --save-profile')               if $option{'with-barcodes'} && !defined $save;
 usage("--format is text, json or csv, not \"$option{format}\"") if !$WRITE{ $option{format} };
+usage("--items is add or replace, not \"$option{items}\"")      if $option{items} !~ /\A(?:add|replace)\z/;
 
-my $report = eval {
-    my $profile = Koha::Contrib::ImportCheck::Profile->load( $option{profile} );
-    Koha::Contrib::ImportCheck->new( profile => $profile )->check_file( $ARGV[0] );
+my $done = eval {
+    my $profile =
+        defined $option{profile} ? Koha::Contrib::ImportCheck::Profile->load( $option{profile} ) : of_this_koha();
+    if ( defined $save ) {
+        $profile->save($save);
+        print {*STDERR} "Saved the profile of this Koha in $save\n";
+    }
+    @ARGV
+        ? Koha::Contrib::ImportCheck->new( profile => $profile, items => $option{items} )->check_file( $ARGV[0] )
+        : 'nothing to check';
 };
+exit 0 if $done && !ref $done;
+my $report = $done;
 if ( !$report ) {
     ( my $why = $@ ) =~ s/ at \S+ line \d+\.?\n.*//s;
     print {*STDERR} "koha-import-check: $why\n";
@@ -39,6 +52,15 @@ if ( !$report ) {
 my $write = $WRITE{ $option{format} };
 print encode( 'UTF-8', $report->$write );
 exit $report->exit_code;
+
+sub of_this_koha {
+    require Koha::Contrib::ImportCheck::Source::Koha;
+    my $source = eval { Koha::Contrib::ImportCheck::Source::Koha->new }
+        or die "No profile was given and Koha cannot be used here. Give --profile library.json, or run this on the Koha"
+        . " server: sudo koha-shell -c 'koha-import-check books.mrc' library ($@)";
+    return Koha::Contrib::ImportCheck::Profile->new( $source->profile_data( with_barcodes => $option{'with-barcodes'} ),
+        $source );
+}
 
 sub usage {
     my ($message) = @_;
@@ -56,7 +78,18 @@ koha-import-check - check a MARC file against your own Koha before you import it
 
 =head1 SYNOPSIS
 
-koha-import-check --profile library.json [--format text|json|csv] books.mrc
+On the Koha server, where C<library> is the name of the Koha site:
+
+    sudo koha-shell -c "koha-import-check books.mrc" library
+
+Anywhere else, with a profile saved on the server:
+
+    koha-import-check --save-profile library.json
+    koha-import-check --profile library.json books.mrc
+
+=head1 DESCRIPTION
+
+Says what Koha's MARC import would do with the file. It never writes to Koha.
 
 =head1 OPTIONS
 
@@ -64,7 +97,19 @@ koha-import-check --profile library.json [--format text|json|csv] books.mrc
 
 =item B<--profile> FILE
 
-What your Koha holds: its library codes, item fields and their lengths. See L<Koha::Contrib::ImportCheck::Profile>.
+What your Koha holds: its codes, item fields and their lengths. Without it the command asks the Koha on this server.
+
+=item B<--save-profile> FILE
+
+Write that file, from the Koha on this server. It has no patron data.
+
+=item B<--with-barcodes>
+
+Put the barcodes of all items in the saved file too, so that barcodes can be checked anywhere.
+
+=item B<--items> add|replace
+
+What you will choose in Koha for the items: add them (the default), or replace those that have the same barcode.
 
 =item B<--format> text|json|csv
 

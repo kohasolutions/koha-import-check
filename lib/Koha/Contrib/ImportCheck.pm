@@ -5,40 +5,92 @@ use warnings;
 
 use Carp qw( croak );
 
+use Koha::Contrib::ImportCheck::Check::Barcode;
+use Koha::Contrib::ImportCheck::Check::DateUnreadable;
+use Koha::Contrib::ImportCheck::Check::ItemType;
+use Koha::Contrib::ImportCheck::Check::LibraryMissing;
 use Koha::Contrib::ImportCheck::Check::LibraryUnknown;
+use Koha::Contrib::ImportCheck::Check::NumberUnreadable;
+use Koha::Contrib::ImportCheck::Check::Structure;
+use Koha::Contrib::ImportCheck::Check::Title;
+use Koha::Contrib::ImportCheck::Check::ValueNotAuthorised;
 use Koha::Contrib::ImportCheck::Check::ValueTooLong;
 use Koha::Contrib::ImportCheck::Reader;
 use Koha::Contrib::ImportCheck::Report;
 
 our $VERSION = '0.001';
 
-my @CHECKS = map { "Koha::Contrib::ImportCheck::Check::$_" } qw( LibraryUnknown ValueTooLong );
+my @CHECKS = map { "Koha::Contrib::ImportCheck::Check::$_" } qw(
+    Structure Title LibraryUnknown LibraryMissing Barcode ItemType ValueTooLong DateUnreadable NumberUnreadable
+    ValueNotAuthorised
+);
+
+# Koha removes these from an item before it saves it.
+my %NOT_IMPORTED = map { $_ => 1 } qw( itemnumber onloan );
+
+my $AT_ONCE = 200;
 
 sub new {
     my ( $class, %args ) = @_;
     my $profile = $args{profile} or croak 'A profile is needed';
-    return bless { profile => $profile, checks => [ map { $_->new( profile => $profile ) } @CHECKS ] }, $class;
+    my $items   = $args{items} // 'add';
+    croak "items is add or replace, not \"$items\"" if $items ne 'add' && $items ne 'replace';
+    return bless { profile => $profile, replace => $items eq 'replace' ? 1 : 0 }, $class;
 }
 
 sub check_file {
     my ( $self, $path ) = @_;
     my $reader = Koha::Contrib::ImportCheck::Reader->new($path);
     my $report = Koha::Contrib::ImportCheck::Report->new( file => $path, format => $reader->format );
-    while ( my $read = $reader->next ) {
-        $report->count_record;
-        my %where = ( record => $read->{number} );
-        if ( !$read->{record} ) {
-            $report->add( { %where, _unreadable($read) } );
-            next;
-        }
-        $where{title_of_record} = $read->{record}->subfield( '245', 'a' );
-        for my $field ( $read->{record}->field( $self->{profile}->item_tag ) ) {
-            $report->count_item;
-            my $item = $self->_item($field);
-            $report->add( { %where, %{$_} } ) for map { $_->item($item) } @{ $self->{checks} };
-        }
+    $report->add_limit($_) for $self->{profile}->limits;
+    $report->add_limit(
+              'Which records are in Koha already. With "replace", Koha leaves out the items of every record that'
+            . ' matches none in Koha, and does not count them.' )
+        if $self->{replace};
+    my @checks = map { $_->new( profile => $self->{profile}, replace => $self->{replace} ) } @CHECKS;
+    while ( my @reads = $self->_some($reader) ) {
+        my @items = map { @{ $_->{items} } } @reads;
+        $_->prepare(@items) for @checks;
+        $self->_judge( $report, \@checks, $_ ) for @reads;
     }
     return $report;
+}
+
+# Some records at a time, so that a check can look up all their barcodes at once.
+sub _some {
+    my ( $self, $reader ) = @_;
+    my @reads;
+    while ( @reads < $AT_ONCE ) {
+        my $read = $reader->next or last;
+        $read->{items} =
+            [ map { $self->_item($_) } $read->{record} ? $read->{record}->field( $self->{profile}->item_tag ) : () ];
+        push @reads, $read;
+    }
+    return @reads;
+}
+
+sub _judge {
+    my ( $self, $report, $checks, $read ) = @_;
+    $report->count_record;
+    my %where = ( record => $read->{number} );
+    if ( !$read->{record} ) {
+        $report->add( { %where, _unreadable($read) } );
+        return;
+    }
+    $where{title_of_record} = $read->{record}->subfield( '245', 'a' );
+    $report->add( { %where, %{$_} } ) for map { $_->record($read) } @{$checks};
+    my $context = { number => $read->{number}, record_item_type => $self->_record_item_type( $read->{record} ) };
+    for my $item ( @{ $read->{items} } ) {
+        $report->count_item;
+        $report->add( { %where, %{$_} } ) for map { $_->item( $item, $context ) } @{$checks};
+    }
+    return;
+}
+
+sub _record_item_type {
+    my ( $self, $record ) = @_;
+    my $from = $self->{profile}->record_item_type or return;
+    return _joined( map { $_->subfield( $from->{subfield} ) } $record->field( $from->{tag} ) );
 }
 
 my %UNREADABLE = (
@@ -60,15 +112,19 @@ sub _unreadable {
 }
 
 # As C4::Biblio::TransformMarcToKoha: different values of one subfield are joined; an empty one and a 0 are no value.
+sub _joined {
+    my (@values) = @_;
+    my %seen;
+    my $value = join ' | ', grep { $_ && !$seen{$_}++ } map { tr/\x00-\x08\x0B\x0C\x0E-\x1F//dr } @values;
+    return $value eq q{} ? undef : $value;
+}
+
 sub _item {
     my ( $self, $field ) = @_;
     my %item;
-    for my $column ( $self->{profile}->item_columns ) {
-        my %seen;
-        my $value = join ' | ',
-            grep { $_ && !$seen{$_}++ } $field->subfield( $self->{profile}->item_field($column)->{subfield} );
-        $value =~ s/\A\s+|\s+\z//g if $column eq 'barcode';    # C4::Circulation::barcodedecode
-        $item{$column} = $value    if $value ne q{};
+    for my $column ( grep { !$NOT_IMPORTED{$_} } $self->{profile}->item_columns ) {
+        my $value = _joined( map { $field->subfield($_) } split //, $self->{profile}->item_field($column)->{subfield} );
+        $item{$column} = $value if defined $value;
     }
     return \%item;
 }
@@ -101,7 +157,9 @@ is cut with no message. This module reads the same file and says what the import
 
 =head2 new
 
-    Koha::Contrib::ImportCheck->new( profile => $profile )
+    Koha::Contrib::ImportCheck->new( profile => $profile, items => 'add' )
+
+C<items> is what you choose in Koha for items: C<add> (the default) or C<replace>.
 
 =head2 check_file
 
