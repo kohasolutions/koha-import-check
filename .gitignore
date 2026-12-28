@@ -1,0 +1,5 @@
+/blib/
+/cover_db/
+*.bak
+*.tdy
+.DS_Store

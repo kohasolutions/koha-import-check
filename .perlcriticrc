@@ -1,0 +1,7 @@
+severity = 4
+verbose = %f:%l %m (%p)\n
+# A test may hold two small packages.
+[Modules::ProhibitMultiplePackages]
+# One-line accessors read $_[0].
+[Subroutines::RequireArgUnpacking]
+short_subroutine_statements = 2

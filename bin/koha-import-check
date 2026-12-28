@@ -1,0 +1,82 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use Encode       qw( encode );
+use FindBin      qw( $RealBin );
+use Getopt::Long qw( GetOptions );
+use Pod::Usage   qw( pod2usage );
+
+use lib "$RealBin/../lib";
+
+use Koha::Contrib::ImportCheck;
+use Koha::Contrib::ImportCheck::Profile;
+
+my $CANNOT_RUN = 3;
+my %WRITE      = ( text => 'as_text', json => 'as_json', csv => 'as_csv' );
+
+my %option = ( format => 'text' );
+GetOptions( \%option, 'profile=s', 'format=s', 'help|h', 'version' ) or pod2usage( -exitval => $CANNOT_RUN );
+pod2usage( -exitval => 0, -verbose => 1 ) if $option{help};
+if ( $option{version} ) {
+    print "koha-import-check $Koha::Contrib::ImportCheck::VERSION\n";
+    exit 0;
+}
+usage('Give one MARC file')                                     if @ARGV != 1;
+usage('Give the profile of your Koha: --profile library.json')  if !defined $option{profile};
+usage("--format is text, json or csv, not \"$option{format}\"") if !$WRITE{ $option{format} };
+
+my $report = eval {
+    my $profile = Koha::Contrib::ImportCheck::Profile->load( $option{profile} );
+    Koha::Contrib::ImportCheck->new( profile => $profile )->check_file( $ARGV[0] );
+};
+if ( !$report ) {
+    ( my $why = $@ ) =~ s/ at \S+ line \d+\.?\n.*//s;
+    print {*STDERR} "koha-import-check: $why\n";
+    exit $CANNOT_RUN;
+}
+my $write = $WRITE{ $option{format} };
+print encode( 'UTF-8', $report->$write );
+exit $report->exit_code;
+
+sub usage {
+    my ($message) = @_;
+    pod2usage( -message => "koha-import-check: $message", -exitval => $CANNOT_RUN );
+    return;
+}
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+koha-import-check - check a MARC file against your own Koha before you import it
+
+=head1 SYNOPSIS
+
+koha-import-check --profile library.json [--format text|json|csv] books.mrc
+
+=head1 OPTIONS
+
+=over 4
+
+=item B<--profile> FILE
+
+What your Koha holds: its library codes, item fields and their lengths. See L<Koha::Contrib::ImportCheck::Profile>.
+
+=item B<--format> text|json|csv
+
+The report for people (the default), for scripts, or for a spreadsheet.
+
+=item B<--version>, B<--help>
+
+=back
+
+=head1 EXIT CODE
+
+0: nothing to correct. 1: some data would be wrong. 2: the import would stop or leave something out. 3: the check could
+not run.
+
+=cut

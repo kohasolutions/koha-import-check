@@ -1,0 +1,51 @@
+use strict;
+use warnings;
+use utf8;
+
+use JSON::PP qw();
+use Test::More;
+use TestMarc qw( file_of profile_data record );
+use Text::CSV;
+
+use Koha::Contrib::ImportCheck;
+use Koha::Contrib::ImportCheck::Profile;
+
+my $checker = Koha::Contrib::ImportCheck->new( profile => Koha::Contrib::ImportCheck::Profile->new(profile_data) );
+my $report  = sub { my $file = file_of(@_); return $checker->check_file("$file") };
+
+my $clean = $report->( record( 'One', { p => '1' } ) );
+is $clean->exit_code, 0, 'nothing found: 0';
+like $clean->as_text, qr/1 record, 1 item\.\nNo problems found\./, 'and the text says so';
+
+my $wrong = $report->( record( 'One', { p => '1' x 40 } ) );
+is $wrong->exit_code, 1, 'wrong data: 1';
+unlike $wrong->as_text, qr/would stop|No problems/, 'the text does not say that the import stops';
+
+is $report->("not a record\x1D")->exit_code, 2, 'a record left out: 2';
+
+my $stops = $report->( record('Good'), ( map { record( "Book $_", { a => 'NOPE' }, { a => 'nope' } ) } 1 .. 7 ) );
+is $stops->exit_code,  2, 'an import that stops: 2';
+is $stops->first_stop, 2, 'the first record that stops it';
+like $stops->as_text, qr/would stop at record 2\./, 'is in the text';
+is scalar( () = $stops->as_text =~ /"NOPE"/g ), 1, 'one code is one entry';
+like $stops->as_text, qr/records 2, 3, 4, 5, 6 and 2 more \(14 times\)/, 'with its records and count';
+
+my $data = JSON::PP->new->decode( $stops->as_json );
+is scalar @{ $data->{findings} },         14,       'JSON has every finding';
+is $data->{findings}[0]{title_of_record}, 'Book 1', 'with the title of the record';
+
+my $odd = $report->( record( 'اردو, "x"', { a => '=1+1' } ) );
+open my $in, '<:encoding(UTF-8)', \(
+    my $bytes = do { my $t = $odd->as_csv; utf8::encode($t); $t }
+) or die $!;
+my $rows = Text::CSV->new( { binary => 1 } )->getline_all($in);
+is $rows->[1][3], 'اردو, "x"', 'CSV keeps commas, quotes and Urdu';
+is $rows->[1][5], q{'=1+1},    'and a formula is written as text';
+unlike $report->( record( 'One', { a => "\e[2J" } ) )->as_text, qr/\e/, 'control characters do not reach the terminal';
+
+my $marc  = '<record><leader>00000nam  2200000 i 4500</leader><controlfield tag="%s">1</controlfield></record>';
+my $twice = $report->( '<collection>' . sprintf( $marc, '001' ) . sprintf( $marc, '1' ) . '</collection>' );
+like $twice->as_text, qr/record 2\n +Koha: +Koha imports the record before it a second time/, 'a bad MARCXML record';
+is $twice->exit_code, 2, 'is a record that is lost: 2';
+
+done_testing;

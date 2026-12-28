@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "koha_version": "26.11.00.000",
+  "marcflavour": "MARC21",
+  "strict_sql_modes": 0,
+  "libraries": ["CPL", "FFL", "MPL"],
+  "item_fields": {
+    "barcode": { "tag": "952", "subfield": "p", "max_length": 32 },
+    "ccode": { "tag": "952", "subfield": "8", "max_length": 80 },
+    "dateaccessioned": { "tag": "952", "subfield": "d" },
+    "holdingbranch": { "tag": "952", "subfield": "b", "max_length": 10 },
+    "homebranch": { "tag": "952", "subfield": "a", "max_length": 10 },
+    "itemcallnumber": { "tag": "952", "subfield": "o", "max_length": 255 },
+    "itype": { "tag": "952", "subfield": "y", "max_length": 10 },
+    "location": { "tag": "952", "subfield": "c", "max_length": 80 },
+    "price": { "tag": "952", "subfield": "g" }
+  }
+}
