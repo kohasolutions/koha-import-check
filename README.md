@@ -32,7 +32,37 @@ sudo koha-shell -c "perl /opt/koha-import-check-1.0.0/bin/koha-import-check /tmp
 The file must be readable by the user of the Koha site; `/tmp` works. For the sample file `examples/books.mrc`, with the
 sample profile beside it, the report is:
 
-<!-- sample:start --><!-- sample:end -->
+<!-- sample:start -->
+```text
+examples/books.mrc: ISO 2709, 5 records, 5 items.
+Koha's import would stop at record 3. Nothing from there on would be imported.
+
+STOPS THE IMPORT
+  A library code that is not in this Koha (952 $a)
+    "MAIN" in record 3 (2 times)
+    Koha:  The import stops at this record. The records before it stay in the catalogue.
+    To do: Add the library in Koha (Administration, then Libraries), or correct the code in the file.
+  A library code that is not in this Koha (952 $b)
+    "main" in record 4
+    Koha:  The import stops at this record. The records before it stay in the catalogue.
+    To do: Add the library in Koha (Administration, then Libraries), or correct the code in the file.
+
+LEFT OUT
+  A record that cannot be read
+    "Record length "not a" is not numeric" in record 5
+    Koha:  Koha leaves the record out.
+    To do: Export the record again, or repair the file: https://kohasolutions.com/koha-tools/marc-file-checker
+
+WRONG DATA
+  A value longer than Koha can hold (952 $p)
+    "1002-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" in record 2
+    Koha:  Koha keeps the first 32 of 35 characters of barcode, with no message.
+    To do: Shorten the value in the file.
+
+NOT CHECKED
+  Barcodes that are in Koha already: this profile has no barcodes.
+```
+<!-- sample:end -->
 
 ## Check a file on another computer
 
@@ -84,7 +114,15 @@ check could not run.
 
 ## Large files
 
-<!-- size:start --><!-- size:end -->
+<!-- size:start -->
+| 100,000 records, 150,000 items | Time | Memory |
+|---|---|---|
+| on the Koha server, which has 500,000 items | 2 min 33 s | 239 MB |
+| with a saved profile | 2 min 14 s | 52 MB |
+| with a saved profile, every item with five faults | 2 min 52 s | 160 MB |
+
+Measured on one core of an Intel Core i5-8400H CPU @ 2.50GHz, a laptop processor, with a file of 84 MB. About 215 MB of the memory on the server is Koha itself.
+<!-- size:end -->
 
 ## What it does not check
 
@@ -96,7 +134,7 @@ check could not run.
 ## Is it right?
 
 Every test file is given to this command and then to Koha's own import, on a throwaway database, and what the command said
-is compared with what Koha saved: **<!-- agree:start --><!-- agree:end -->**. [TESTED.md](TESTED.md) has the record.
+is compared with what Koha saved: **<!-- agree:start -->666 of 666 agree<!-- agree:end -->**. [TESTED.md](TESTED.md) has the record.
 
 ## Use it from Perl
 
@@ -123,12 +161,33 @@ Koha container image. `make -f dev.mk agree` compares the command with Koha's ow
 
 ## Related
 
-- [How to import books into Koha from Excel](https://kohasolutions.com/knowledge-base/koha-import-books-from-excel)
 - [Barcodes in Koha](https://kohasolutions.com/knowledge-base/koha-barcodes)
 - [koha-backup](https://github.com/kohasolutions/koha-backup): make a backup before a large import
 - [koha-health-check](https://github.com/kohasolutions/koha-health-check): find what is wrong on a Koha server
 
 <!-- about:start -->
+## About Koha Solutions
+
+**Koha Solutions** helps libraries run Koha well: Koha hosting, migration and support for libraries worldwide.
+Our mission: empowering libraries with smart digital solutions.
+
+We work with college, university, school and public libraries, entirely online. What we do:
+
+- **Koha Cloud** ([myopac.com](https://myopac.com)): Koha's library workflows as a fully managed service. We set it
+  up, host it, back it up and upgrade it, so the library can look after its readers instead of a server.
+- **Koha Certificate** ([kohasolutions.com/koha-certificate](https://kohasolutions.com/koha-certificate)): Koha
+  training on a running library system, with assignments scored from the work trainees actually do.
+- **Custom websites** for libraries and institutions, built by the same team
+  ([kohasolutions.com/custom-website](https://kohasolutions.com/custom-website)).
+- **Services** for libraries that run their own Koha: installation, migration from other systems, support,
+  customisation, RFID and multilingual catalogues ([kohasolutions.com/koha-services](https://kohasolutions.com/koha-services)).
+
+The tools in this organisation are free and open source, built from the problems we solve for libraries every day.
+Practical answers to everyday Koha questions are in our [knowledge base](https://kohasolutions.com/knowledge-base).
+
+**Talk to us:** [kohasolutions.com/contact](https://kohasolutions.com/contact) ·
+[LinkedIn](https://www.linkedin.com/company/kohasolutions) · [YouTube](https://www.youtube.com/@kohasolutions) ·
+[GitHub](https://github.com/kohasolutions)
 <!-- about:end -->
 
 ## Licence

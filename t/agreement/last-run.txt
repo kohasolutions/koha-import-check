@@ -1,63 +1,66 @@
-strict_sql_modes 0: Koha 26.11.00.000, 483 files, 483 agree
+koha-import-check d7452f4, 2026-12-28T06:41:39Z, database 11.8.10-MariaDB-ubu2404
+strict_sql_modes 0: Koha 26.11.00.000, 333 files, 333 agree
   2 x changed 942 $2
   2 x changed 942 $c
-  133 x changed 942 $h
-  128 x changed barcode
+  79 x changed 942 $h
+  68 x changed barcode
   1 x changed cn_sort
   1 x changed cn_source
-  149 x changed coded_location_qualifier
+  68 x changed coded_location_qualifier
   1 x changed copynumber
-  433 x changed dateaccessioned
+  212 x changed dateaccessioned
   1 x changed datelastseen
   1 x changed homebranch
-  190 x changed issues
-  229 x changed itemcallnumber
-  142 x changed itemlost
-  156 x changed itype
+  105 x changed issues
+  126 x changed itemcallnumber
+  84 x changed itemlost
+  81 x changed itype
   1 x changed location
-  251 x changed notforloan
-  497 x changed price
+  111 x changed notforloan
+  252 x changed price
   1 x changed restricted
   1 x changed stocknumber
   1 x changed withdrawn
   2 x joined
-  469 x left out
+  259 x left out
   4 x loss
-  18 x no holdingbranch
-  35 x no homebranch
-  125 x no title
-  37 x no type
-  224 x not listed ccode
-  129 x not listed itemlost
-  360 x not listed location
-  242 x not listed notforloan
+  20 x no holdingbranch
+  24 x no homebranch
+  78 x no title
+  19 x no type
+  128 x not listed ccode
+  78 x not listed itemlost
+  197 x not listed location
+  118 x not listed notforloan
   1 x not listed restricted
   1 x replaced
-  209 x stop
-  353 x unknown type
+  110 x stop
+  181 x unknown type
   9 x unreadable
-strict_sql_modes 1: Koha 26.11.00.000, 483 files, 483 agree
+seconds: [{"commit":24.4040582180023,"look":2.19304442405701,"stage":2.28645849227905,"tool":2.51411437988281},{"commit":25.2206964492798,"look":2.37766861915588,"stage":2.36068487167358,"tool":2.56595730781555},{"commit":24.6466336250305,"look":2.26992297172546,"stage":2.39077472686768,"tool":2.59200382232666}]
+strict_sql_modes 1: Koha 26.11.00.000, 333 files, 333 agree
   5 x changed dateaccessioned
   1 x changed issues
-  8 x changed itemlost
-  8 x changed notforloan
-  15 x changed price
+  1 x changed itemlost
+  2 x changed notforloan
+  9 x changed price
   1 x changed restricted
   1 x changed withdrawn
   1 x joined
-  32 x left out
+  17 x left out
   4 x loss
-  17 x lost
-  4 x no holdingbranch
-  4 x no homebranch
-  15 x no title
-  5 x no type
-  11 x not listed ccode
-  7 x not listed itemlost
-  18 x not listed location
-  8 x not listed notforloan
+  13 x lost
+  2 x no holdingbranch
+  3 x no homebranch
+  14 x no title
+  1 x no type
+  7 x not listed ccode
+  2 x not listed itemlost
+  3 x not listed location
+  3 x not listed notforloan
   1 x not listed restricted
   1 x replaced
-  353 x stop
-  20 x unknown type
+  203 x stop
+  5 x unknown type
   9 x unreadable
+seconds: [{"commit":15.335572719574,"look":1.05307102203369,"stage":2.56324100494385,"tool":2.83300399780273},{"commit":14.715576171875,"look":1.11164474487305,"stage":2.65233778953552,"tool":2.83421301841736},{"commit":14.6433885097504,"look":1.03330039978027,"stage":2.61884832382202,"tool":2.95721936225891}]
