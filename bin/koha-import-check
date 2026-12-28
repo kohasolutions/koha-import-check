@@ -14,7 +14,7 @@ use Koha::Contrib::ImportCheck;
 use Koha::Contrib::ImportCheck::Profile;
 
 my $CANNOT_RUN = 3;
-my %WRITE      = ( text => 'as_text', json => 'as_json', csv => 'as_csv' );
+my %IS_FORMAT  = map { $_ => 1 } qw( text json csv );
 
 my %option = ( format => 'text', items => 'add' );
 GetOptions( \%option, qw( profile=s save-profile=s with-barcodes items=s format=s help|h version ) )
@@ -28,7 +28,7 @@ my $save = $option{'save-profile'};
 usage('Give one MARC file')                                     if @ARGV > 1 || !@ARGV      && !defined $save;
 usage('--save-profile reads your Koha: leave --profile out')    if defined $save            && defined $option{profile};
 usage('--with-barcodes goes with --save-profile')               if $option{'with-barcodes'} && !defined $save;
-usage("--format is text, json or csv, not \"$option{format}\"") if !$WRITE{ $option{format} };
+usage("--format is text, json or csv, not \"$option{format}\"") if !$IS_FORMAT{ $option{format} };
 usage("--items is add or replace, not \"$option{items}\"")      if $option{items} !~ /\A(?:add|replace)\z/;
 
 my $done = eval {
@@ -49,8 +49,7 @@ if ( !$report ) {
     print {*STDERR} "koha-import-check: $why\n";
     exit $CANNOT_RUN;
 }
-my $write = $WRITE{ $option{format} };
-print encode( 'UTF-8', $report->$write );
+$report->write_to( $option{format}, sub { print encode( 'UTF-8', $_[0] ) } );
 exit $report->exit_code;
 
 sub of_this_koha {

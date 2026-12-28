@@ -34,6 +34,29 @@ my $data = JSON::PP->new->decode( $stops->as_json );
 is scalar @{ $data->{findings} },         14,       'JSON has every finding';
 is $data->{findings}[0]{title_of_record}, 'Book 1', 'with the title of the record';
 
+is $data->{findings}[0]{item}, 1, 'and the number of the item';
+is_deeply $data->{findings}, [ $stops->findings ], 'the same as in Perl';
+like $stops->as_json, qr/"record":2,/, 'numbers are numbers';
+is_deeply(
+    JSON::PP->new->decode( $clean->as_json ),
+    {
+        file      => $clean->{file},
+        format    => 'ISO 2709',
+        records   => 1,
+        items     => 1,
+        stops_at  => undef,
+        exit_code => 0,
+        limits    => $clean->{limits},
+        findings  => []
+    },
+    'JSON of a clean file'
+);
+my @pieces;
+$stops->write_to( 'csv', sub { push @pieces, $_[0] } );
+is scalar @pieces,       15,             'CSV is given one row at a time';
+is join( q{}, @pieces ), $stops->as_csv, 'which together are the whole';
+ok !eval { $clean->add( { effect => 'note', colour => 'red' } ); 1 }, 'a finding with an unknown key is refused';
+
 my $odd = $report->( record( 'اردو, "x"', { a => '=1+1' } ) );
 open my $in, '<:encoding(UTF-8)', \(
     my $bytes = do { my $t = $odd->as_csv; utf8::encode($t); $t }

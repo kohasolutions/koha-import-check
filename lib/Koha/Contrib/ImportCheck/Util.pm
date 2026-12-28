@@ -15,12 +15,22 @@ my $COLLATE = Unicode::Collate->new( level => 1, variable => 'non-ignorable', no
 my $APART = 'ĐđŁłØøĦħĿŀÐðÆæЃѓЇїЌќЎўـ';
 my %CODE  = map { substr( $APART, $_, 1 ) => chr( 0xE000 + int( $_ / 2 ) ) } 0 .. length($APART) - 1;
 
+# The key of a text is the weights of its letters, then a mark that is the same for every text.
+my $END    = $COLLATE->getSortKey(q{});
+my %KEY_OF = map { my $key = $COLLATE->getSortKey($_); ( $_ => substr $key, 0, length($key) - length $END ) }
+    map { chr } 0x20 .. 0x7E;
+
 sub db_key {
     my ($value) = @_;
     $value =~ s/[ \x{A0}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]+\z//;    # spaces of every kind
     if ( $value =~ /[^\x00-\x7F]/ ) {
         $value =~ s/([$APART])/$CODE{$1}/g;
         $value =~ s/[^\x{0}-\x{FFFF}]/\x{FFFD}/g;   # the database takes all of these, emoji too, for the same character
+    }
+    elsif ( $value !~ /[^\x20-\x7E]/ ) {
+
+# Most values are plain letters and digits. Their key is the keys of the letters one after the other: many times faster.
+        return join( q{}, @KEY_OF{ split //, $value } ) . $END;
     }
     return $COLLATE->getSortKey($value);
 }
