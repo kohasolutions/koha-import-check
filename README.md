@@ -22,7 +22,14 @@ the date 31/12/2020 is saved as 0000-00-00, both with no message. This command t
 
 ## Quick start
 
-On the Koha server, where `library` is the name of your Koha site:
+These commands run on the Koha server, which is Debian or Ubuntu. Connect to it first, from PowerShell on Windows or from
+a Terminal, with your own user name and address:
+
+```bash
+ssh you@koha.example.org
+```
+
+Then, where `library` is the name of your Koha site:
 
 ```bash
 curl -fsSL https://github.com/kohasolutions/koha-import-check/archive/refs/tags/v1.0.0.tar.gz | sudo tar xz -C /opt
@@ -77,7 +84,8 @@ The profile holds your library codes, item types, authorised values, item fields
 and no barcodes unless you add `--with-barcodes`. Without them, barcodes that are in Koha already cannot be checked, and
 the report says so. Save it again when your codes change.
 
-Outside a Koha server you need Perl with `MARC::Record`, `MARC::File::XML` and `Text::CSV`. On Debian and Ubuntu:
+Outside a Koha server you need Perl with `MARC::Record`, `MARC::File::XML` and `Text::CSV`. On Debian and Ubuntu, or on
+Windows in [WSL](https://learn.microsoft.com/windows/wsl/install) (`wsl --install` gives you an Ubuntu):
 
 ```bash
 sudo apt install libmarc-record-perl libmarc-xml-perl libtext-csv-perl
